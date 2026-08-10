@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  client:
+    build:
+      context: ./client
+      dockerfile: ../Dockerfile.client
+    ports:
+      - '3000:80'
+    depends_on:
+      - server
+    environment:
+      - VITE_API_URL=http://localhost:5000/api/v1
+    networks:
+      - portfolix-network
+
+  server:
+    build:
+      context: ./server
+      dockerfile: ../Dockerfile.server
+    ports:
+      - '5000:5000'
+    depends_on:
+      - mongodb
+    env_file:
+      - ./server/.env
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017/portfolix-ai
+      - CLIENT_URL=http://localhost:3000
+    networks:
+      - portfolix-network
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:7
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - portfolix-network
+    restart: unless-stopped
+
+volumes:
+  mongodb_data:
+
+networks:
+  portfolix-network:
+    driver: bridge
