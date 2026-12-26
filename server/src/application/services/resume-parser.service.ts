@@ -1,6 +1,6 @@
 import axios from 'axios';
 import fs from 'fs';
-const pdfParse = require('pdf-parse');
+const { PDFParse } = require('pdf-parse');
 import mammoth from 'mammoth';
 import { parseResumeTextWithAI } from './ai.service';
 import { IParsedResumeData } from '../../domain/models/ParsedResumeData';
@@ -21,8 +21,13 @@ export const extractTextFromFileUrl = async (urlOrPath: string, format: string):
     const fmt = (format || '').toLowerCase();
 
     if (fmt.includes('pdf')) {
-      const data = await pdfParse(buffer);
-      return data.text || '';
+      const parser = new PDFParse({ data: buffer });
+      try {
+        const data = await parser.getText();
+        return data.text || '';
+      } finally {
+        await parser.destroy();
+      }
     } else if (fmt.includes('doc') || fmt.includes('docx') || fmt.includes('word')) {
       const data = await mammoth.extractRawText({ buffer });
       return data.value || '';
