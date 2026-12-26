@@ -19,6 +19,7 @@ const PortfolioBuilderPage = lazy(() => import('@/features/portfolio/pages/Portf
 const Premium3DPortfolio = lazy(() => import('@/features/portfolio/pages/Premium3DPortfolio').then(m => ({ default: m.Premium3DPortfolio })));
 const AdminDashboardPage = lazy(() => import('@/features/admin/pages/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
 const PricingPage = lazy(() => import('@/features/subscription/pages/PricingPage').then(m => ({ default: m.PricingPage })));
+const LandingPage = lazy(() => import('@/features/landing/pages/LandingPage').then(m => ({ default: m.LandingPage })));
 
 // Global Loading Fallback
 const PageLoader = () => (
@@ -33,6 +34,9 @@ export function AppRouter() {
     <BrowserRouter>
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          {/* Landing Page */}
+          <Route path={ROUTES.HOME} element={<LandingPage />} />
+
           {/* Public Auth Routes */}
           <Route path={ROUTES.LOGIN} element={<PublicRoute><LoginPage /></PublicRoute>} />
           <Route path={ROUTES.REGISTER} element={<PublicRoute><RegisterPage /></PublicRoute>} />
@@ -55,8 +59,7 @@ export function AppRouter() {
           </Route>
 
           {/* Redirects */}
-          <Route path={ROUTES.HOME} element={<Navigate to={ROUTES.LOGIN} replace />} />
-          <Route path="*" element={<Navigate to={ROUTES.LOGIN} replace />} />
+          <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Zap, Building2, CreditCard, Loader2, FileText, ArrowRight, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -63,15 +63,29 @@ const pricingPlans = [
   }
 ];
 
-const mockInvoices = [
-  { id: 'INV-2023-001', date: 'Oct 15, 2023', amount: '$12.00', status: 'Paid' },
-  { id: 'INV-2023-002', date: 'Nov 15, 2023', amount: '$12.00', status: 'Paid' },
-];
-
 export function PricingPage() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [activePlan, setActivePlan] = useState('free');
+  const [invoices, setInvoices] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchBillingData = async () => {
+      try {
+        const subRes = await api.get('/payments/subscription');
+        if (subRes.data?.data?.subscription?.plan) {
+          setActivePlan(subRes.data.data.subscription.plan);
+        }
+        const invRes = await api.get('/payments/invoices');
+        if (invRes.data?.data?.invoices) {
+          setInvoices(invRes.data.data.invoices);
+        }
+      } catch (error) {
+        console.error('Failed to load billing data', error);
+      }
+    };
+    fetchBillingData();
+  }, []);
 
   const handleCheckout = async (planId: string, provider: 'stripe' | 'razorpay') => {
     if (planId === 'free') return;
@@ -84,6 +98,11 @@ export function PricingPage() {
       // Simulate successful payment webhook and update local state
       await api.post('/payments/webhook/simulate', { plan: planId, provider });
       setActivePlan(planId);
+      
+      const invRes = await api.get('/payments/invoices');
+      if (invRes.data?.data?.invoices) {
+        setInvoices(invRes.data.data.invoices);
+      }
       
       alert(`Payment via ${provider === 'stripe' ? 'Stripe' : 'Razorpay'} successful! Upgraded to ${planId.toUpperCase()} plan.`);
     } catch (error) {
@@ -248,11 +267,11 @@ export function PricingPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/30">
-                {mockInvoices.map((inv) => (
+                {invoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-muted/10 transition-colors group">
                     <td className="px-6 py-4 font-medium text-foreground">{inv.id}</td>
-                    <td className="px-6 py-4 text-muted-foreground">{inv.date}</td>
-                    <td className="px-6 py-4 font-medium">{inv.amount}</td>
+                    <td className="px-6 py-4 text-muted-foreground">{new Date(inv.date).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 font-medium">${inv.amount}.00</td>
                     <td className="px-6 py-4">
                       <span className="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-bold rounded-md flex items-center w-fit gap-1">
                         <Check className="size-3" /> {inv.status}
@@ -265,10 +284,10 @@ export function PricingPage() {
                     </td>
                   </tr>
                 ))}
-                {mockInvoices.length === 0 && (
+                {invoices.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
-                      No billing history found.
+                      No billing history found. Invoices will appear here once you upgrade your plan.
                     </td>
                   </tr>
                 )}

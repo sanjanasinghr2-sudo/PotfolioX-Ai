@@ -53,10 +53,20 @@ export const simulateWebhookFulfillment = catchAsync(async (req: Request, res: R
 });
 
 export const getInvoices = catchAsync(async (req: Request, res: Response) => {
-  // Mock Invoices
-  const invoices = [
-    { id: 'inv_1', amount: 1200, currency: 'USD', status: 'paid', date: new Date().toISOString(), url: 'https://mock.invoice/inv_1.pdf' },
-    { id: 'inv_2', amount: 1200, currency: 'USD', status: 'paid', date: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), url: 'https://mock.invoice/inv_2.pdf' }
-  ];
+  const userId = (req.user as any)?.id;
+  const subscription = await Subscription.findOne({ user: userId });
+
+  const invoices: Array<{ id: string; amount: number; currency: string; status: string; date: string; plan: string }> = [];
+  if (subscription && subscription.plan !== 'free' && subscription.status === 'active') {
+    invoices.push({
+      id: `INV-${subscription.plan.toUpperCase()}-${subscription._id.toString().slice(-6)}`,
+      amount: subscription.plan === 'pro' ? 12 : 49,
+      currency: 'USD',
+      status: 'paid',
+      date: ((subscription as any).updatedAt || (subscription as any).startDate || new Date()).toISOString(),
+      plan: subscription.plan,
+    });
+  }
+
   res.status(200).json(ApiResponse.success('Invoices fetched', { invoices }));
 });

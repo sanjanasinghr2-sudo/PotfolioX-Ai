@@ -6,13 +6,15 @@ import { ApiError as AppError } from '../../utils/ApiError';
 import { seoService } from '../../application/services/seo.service';
 
 export const getMyPortfolio = catchAsync(async (req: Request, res: Response) => {
-  let portfolio = await Portfolio.findOne({ user: (req.user as any)?.id });
+  const user = req.user as any;
+  let portfolio = await Portfolio.findOne({ user: user?.id });
 
   if (!portfolio) {
-    // Create a default empty portfolio if one doesn't exist
+    const userName = user?.name || 'Developer';
+    // Create a clean portfolio initialized with user's real name
     portfolio = await Portfolio.create({
-      user: (req.user as any)?.id,
-      slug: `user-${(req.user as any)?.id}-${Date.now()}`,
+      user: user?.id,
+      slug: `portfolio-${user?.id}-${Date.now()}`,
       theme: {
         preset: 'Developer',
         primaryColor: '#6366f1',
@@ -21,8 +23,11 @@ export const getMyPortfolio = catchAsync(async (req: Request, res: Response) => 
         buttonStyle: 'rounded',
       },
       sections: [
-        { id: 'hero-1', type: 'Hero', isVisible: true, order: 0, content: { title: 'Hi, I am a Developer', subtitle: 'Welcome to my portfolio.' } },
-        { id: 'about-1', type: 'About', isVisible: true, order: 1, content: { description: 'I build things for the web.' } },
+        { id: 'hero-1', type: 'Hero', isVisible: true, order: 0, content: { title: userName, subtitle: 'Full Stack & Software Engineer' } },
+        { id: 'about-1', type: 'About', isVisible: true, order: 1, content: { description: `Welcome to my portfolio. Explore my projects, skills, and experience below.` } },
+        { id: 'skills-1', type: 'Skills', isVisible: true, order: 2, content: { skills: [] } },
+        { id: 'projects-1', type: 'Projects', isVisible: true, order: 3, content: { projects: [] } },
+        { id: 'experience-1', type: 'Experience', isVisible: true, order: 4, content: { experiences: [] } },
       ],
     });
   }

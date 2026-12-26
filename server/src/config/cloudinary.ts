@@ -5,21 +5,32 @@ import path from 'path';
 import fs from 'fs';
 import { env } from './env';
 
-cloudinary.config({
-  cloud_name: env.CLOUDINARY_CLOUD_NAME,
-  api_key: env.CLOUDINARY_API_KEY,
-  api_secret: env.CLOUDINARY_API_SECRET,
-});
+const isPlaceholder = (value: string | undefined, prefix: 'cloud_name' | 'api_key' | 'api_secret') => {
+  if (!value) return true;
 
-const isCloudinaryConfigured = 
-  env.CLOUDINARY_CLOUD_NAME && 
-  env.CLOUDINARY_CLOUD_NAME !== 'your-cloudinary-cloud-name' &&
-  env.CLOUDINARY_API_KEY && 
-  env.CLOUDINARY_API_KEY !== 'your-cloudinary-api-key';
+  const normalized = value.trim().toLowerCase();
+  if (normalized === 'mock') return true;
+  if (normalized.includes('your_') || normalized.includes('your-')) return true;
+  if (normalized.includes('cloudinary') && normalized.includes('name')) return true;
+  if (prefix === 'api_key' && normalized.includes('api_key')) return true;
+  if (prefix === 'api_secret' && normalized.includes('api_secret')) return true;
+  return false;
+};
+
+export const isCloudinaryConfigured =
+  !isPlaceholder(env.CLOUDINARY_CLOUD_NAME, 'cloud_name') &&
+  !isPlaceholder(env.CLOUDINARY_API_KEY, 'api_key') &&
+  !isPlaceholder(env.CLOUDINARY_API_SECRET, 'api_secret');
 
 let storage: multer.StorageEngine;
 
 if (isCloudinaryConfigured) {
+  cloudinary.config({
+    cloud_name: env.CLOUDINARY_CLOUD_NAME,
+    api_key: env.CLOUDINARY_API_KEY,
+    api_secret: env.CLOUDINARY_API_SECRET,
+  });
+
   storage = new CloudinaryStorage({
     cloudinary: cloudinary,
     params: async (req, file) => {

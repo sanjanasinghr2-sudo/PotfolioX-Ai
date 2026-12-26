@@ -50,3 +50,6 @@ coverage/
 .cache/
 .temp/
 .tmp/
+
+# Local uploads
+server/uploads/

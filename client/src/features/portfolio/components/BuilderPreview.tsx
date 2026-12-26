@@ -1,7 +1,7 @@
 import { usePortfolioStore } from '@/store/portfolioStore';
 import type { IPortfolioSection } from '../api/portfolio.api';
 import { motion } from 'framer-motion';
-import { ExternalLink, Layers, CheckCircle2, Eye } from 'lucide-react';
+import { ExternalLink, CheckCircle2 } from 'lucide-react';
 import { ChatWidget } from './ChatWidget';
 
 // Renderers for different sections
@@ -57,23 +57,8 @@ const SectionRenderer = ({ section, theme }: { section: IPortfolioSection, theme
           </p>
         </section>
       );
-    case 'Projects':
-      // Mock data if content is empty
-      const projects = section.content?.projects || [
-        {
-          title: 'E-Commerce AI Platform',
-          banner: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
-          techStack: ['React', 'Node.js', 'MongoDB', 'Redis', 'TensorFlow'],
-          features: ['Real-time recommendation engine', 'Sub-50ms search latency', 'Automated inventory forecasting'],
-          githubUrl: '#',
-          liveDemoUrl: '#',
-          gallery: [
-            'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80',
-            'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=600&q=80',
-            'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?auto=format&fit=crop&w=600&q=80'
-          ]
-        }
-      ];
+    case 'Projects': {
+      const projects = Array.isArray(section.content?.projects) ? section.content.projects : [];
 
       return (
         <section className="py-24 px-4 md:px-8 max-w-6xl mx-auto" style={style}>
@@ -86,96 +71,152 @@ const SectionRenderer = ({ section, theme }: { section: IPortfolioSection, theme
             Featured <span style={{ color: theme.primaryColor }}>Projects</span>
           </motion.h2>
 
-          <div className="space-y-32">
-            {projects.map((project: any, idx: number) => (
-              <div key={idx} className="space-y-12">
-                {/* Banner */}
-                <motion.div 
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  className="w-full h-[400px] md:h-[500px] rounded-3xl overflow-hidden relative group shadow-2xl"
-                  style={{ border: `1px solid ${theme.primaryColor}50` }}
-                >
-                  <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors z-10" />
-                  <img src={project.banner} alt={project.title} className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700" />
-                  <div className="absolute bottom-0 left-0 p-8 md:p-12 z-20 w-full bg-gradient-to-t from-black via-black/80 to-transparent">
-                    <h3 className="text-4xl md:text-5xl font-bold text-white mb-4">{project.title}</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {(project.techStack || []).map((tech: string, i: number) => (
-                        <span key={i} className="px-3 py-1 rounded-full text-sm font-medium backdrop-blur-md bg-white/15 border border-white/20 text-white">
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                  {/* Features & Links */}
-                  <motion.div 
-                    initial={{ opacity: 0, x: -20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    className="lg:col-span-1 space-y-8"
-                  >
-                    <div className="space-y-4">
-                      <h4 className="text-xl font-bold flex items-center gap-2 text-white">
-                        <Layers className="size-5" style={{ color: theme.primaryColor }} /> Key Features
-                      </h4>
-                      <ul className="space-y-3">
-                        {(project.features || ['Interactive UI Components', 'Scalable Performance Architecture']).map((feature: string, i: number) => (
-                          <li key={i} className="flex items-start gap-2 text-slate-200">
-                            <CheckCircle2 className="size-5 shrink-0 mt-0.5" style={{ color: theme.primaryColor }} />
-                            <span>{feature}</span>
-                          </li>
+          {projects.length === 0 ? (
+            <div className="text-center py-12 px-6 rounded-2xl border border-dashed border-white/20 bg-white/5">
+              <p className="text-slate-300 font-medium">No projects added yet.</p>
+              <p className="text-sm text-slate-400 mt-1">Upload a resume or add projects using the sidebar.</p>
+            </div>
+          ) : (
+            <div className="space-y-24">
+              {projects.map((project: any, idx: number) => (
+                <div key={idx} className="space-y-8 rounded-3xl p-6 md:p-8 bg-black/40 border border-white/10 backdrop-blur-xl">
+                  {/* Banner / Title Header */}
+                  {project.banner ? (
+                    <motion.div 
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      whileInView={{ opacity: 1, scale: 1 }}
+                      viewport={{ once: true }}
+                      className="w-full h-[280px] md:h-[360px] rounded-2xl overflow-hidden relative group shadow-2xl"
+                      style={{ border: `1px solid ${theme.primaryColor}50` }}
+                    >
+                      <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors z-10" />
+                      <img src={project.banner} alt={project.title} className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700" />
+                      <div className="absolute bottom-0 left-0 p-6 md:p-8 z-20 w-full bg-gradient-to-t from-black via-black/80 to-transparent">
+                        <h3 className="text-3xl md:text-4xl font-bold text-white mb-2">{project.title}</h3>
+                        <div className="flex flex-wrap gap-2">
+                          {(project.techStack || []).map((tech: string, i: number) => (
+                            <span key={i} className="px-3 py-1 rounded-full text-xs font-medium backdrop-blur-md bg-white/15 border border-white/20 text-white">
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <div className="space-y-3">
+                      <h3 className="text-3xl font-bold text-white">{project.title}</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {(project.techStack || []).map((tech: string, i: number) => (
+                          <span key={i} className="px-3 py-1 rounded-full text-xs font-medium backdrop-blur-md bg-white/15 border border-white/20 text-white">
+                            {tech}
+                          </span>
                         ))}
-                      </ul>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+                    <div className="md:col-span-2 space-y-4">
+                      {project.description && (
+                        <p className="text-slate-200 leading-relaxed text-base">{project.description}</p>
+                      )}
+
+                      {Array.isArray(project.features) && project.features.length > 0 && (
+                        <div className="space-y-2 pt-2">
+                          <h4 className="text-sm font-semibold uppercase tracking-wider text-slate-300">Key Highlights</h4>
+                          <ul className="space-y-2">
+                            {project.features.map((feature: string, i: number) => (
+                              <li key={i} className="flex items-start gap-2 text-slate-200 text-sm">
+                                <CheckCircle2 className="size-4 shrink-0 mt-0.5" style={{ color: theme.primaryColor }} />
+                                <span>{feature}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-col gap-3">
-                      <a href={project.liveDemoUrl || '#'} className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-semibold text-white transition-colors hover:brightness-110 shadow-lg" style={{ backgroundColor: theme.primaryColor }}>
-                        <ExternalLink className="size-4" /> Live Demo
-                      </a>
-                      <a href={project.githubUrl || '#'} className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-semibold border transition-colors hover:bg-white/10" style={{ borderColor: theme.primaryColor, color: theme.primaryColor }}>
-                        <ExternalLink className="size-4" /> View Source
-                      </a>
+                      {project.liveDemoUrl && project.liveDemoUrl !== '#' && (
+                        <a 
+                          href={project.liveDemoUrl} 
+                          target="_blank" 
+                          rel="noreferrer" 
+                          className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl font-semibold text-white transition-colors hover:brightness-110 shadow-lg text-sm" 
+                          style={{ backgroundColor: theme.primaryColor }}
+                        >
+                          <ExternalLink className="size-4" /> Live Demo
+                        </a>
+                      )}
+                      {project.githubUrl && project.githubUrl !== '#' && (
+                        <a 
+                          href={project.githubUrl} 
+                          target="_blank" 
+                          rel="noreferrer" 
+                          className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl font-semibold border transition-colors hover:bg-white/10 text-sm" 
+                          style={{ borderColor: theme.primaryColor, color: theme.primaryColor }}
+                        >
+                          <ExternalLink className="size-4" /> View Source
+                        </a>
+                      )}
                     </div>
-                  </motion.div>
-
-                  {/* Architecture & Gallery */}
-                  <motion.div 
-                    initial={{ opacity: 0, x: 20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    className="lg:col-span-2 space-y-6"
-                  >
-                    <h4 className="text-xl font-bold text-white">Architecture & Gallery</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {(project.gallery || [project.banner]).map((img: string, i: number) => (
-                        <div key={i} className="rounded-xl overflow-hidden h-48 border border-white/20 group cursor-pointer relative">
-                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10 backdrop-blur-sm">
-                            <Eye className="size-6 text-white" />
-                          </div>
-                          <img src={img} alt="Gallery" className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500" />
-                        </div>
-                      ))}
-                      {/* Architecture Mock */}
-                      <div className="rounded-xl overflow-hidden h-48 border border-white/20 relative bg-gradient-to-br from-slate-900 to-black p-4 flex items-center justify-center group">
-                        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-500/20 via-transparent to-transparent pointer-events-none" />
-                        <div className="text-center">
-                          <Layers className="size-12 mx-auto mb-2 text-indigo-400 opacity-60 group-hover:opacity-100 transition-opacity group-hover:scale-110 duration-300" />
-                          <p className="text-sm font-medium text-slate-300 group-hover:text-white transition-colors">System Architecture View</p>
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       );
+    }
+    case 'Skills': {
+      const skills = Array.isArray(section.content?.skills) ? section.content.skills : [];
+      return (
+        <section className="py-20 px-8 max-w-4xl mx-auto" style={style}>
+          <h2 className="text-3xl font-bold mb-8 flex items-center gap-4 text-white">
+            <span style={{ color: theme.primaryColor }}>02.</span> Skills & Technologies
+            <div className="flex-1 h-[1px] bg-white/20 ml-4" />
+          </h2>
+          {skills.length === 0 ? (
+            <p className="text-slate-400">No skills added yet.</p>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              {skills.map((skill: string, idx: number) => (
+                <span key={idx} className="px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 border border-white/15 text-white">
+                  {skill}
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      );
+    }
+    case 'Experience': {
+      const experiences = Array.isArray(section.content?.experiences) ? section.content.experiences : [];
+      return (
+        <section className="py-20 px-8 max-w-4xl mx-auto" style={style}>
+          <h2 className="text-3xl font-bold mb-8 flex items-center gap-4 text-white">
+            <span style={{ color: theme.primaryColor }}>03.</span> Experience
+            <div className="flex-1 h-[1px] bg-white/20 ml-4" />
+          </h2>
+          {experiences.length === 0 ? (
+            <p className="text-slate-400">No experience records added yet.</p>
+          ) : (
+            <div className="space-y-8">
+              {experiences.map((exp: any, idx: number) => (
+                <div key={idx} className="p-6 rounded-2xl bg-black/40 border border-white/10 space-y-2">
+                  <div className="flex justify-between items-start flex-wrap gap-2">
+                    <h3 className="text-xl font-bold text-white">{exp.role}</h3>
+                    <span className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300">{exp.duration}</span>
+                  </div>
+                  {exp.company && <p className="text-sm font-semibold" style={{ color: theme.primaryColor }}>{exp.company}</p>}
+                  {exp.description && <p className="text-sm text-slate-200 leading-relaxed">{exp.description}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      );
+    }
     case 'Custom':
       return (
         <section className="py-20 px-8 max-w-4xl mx-auto" style={style}>

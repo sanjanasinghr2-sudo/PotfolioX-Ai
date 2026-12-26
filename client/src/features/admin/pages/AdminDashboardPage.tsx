@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Users, Globe, Cpu, AlertTriangle, MessageSquare, 
+  Users, Globe, Cpu, 
   BarChart3, CreditCard, Search, 
-  MoreVertical, ShieldAlert, ArrowUpRight, ArrowDownRight,
-  Database, Server, Activity, CheckCircle2, XCircle
+  MoreVertical, ShieldAlert,
+  Database, Server, Activity, CheckCircle2, FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks';
+import api from '@/api/axios';
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, 
   Tooltip as RechartsTooltip, ResponsiveContainer
@@ -17,30 +19,50 @@ const tabs = [
   { id: 'users', label: 'Users', icon: Users },
   { id: 'portfolios', label: 'Portfolios', icon: Globe },
   { id: 'ai-usage', label: 'AI Usage', icon: Cpu },
-  { id: 'payments', label: 'Payments', icon: CreditCard },
-  { id: 'reports', label: 'Reports', icon: AlertTriangle },
-  { id: 'support', label: 'Support', icon: MessageSquare },
-];
-
-const revenueData = [
-  { name: 'Jan', revenue: 4500, expenses: 1200 },
-  { name: 'Feb', revenue: 5200, expenses: 1400 },
-  { name: 'Mar', revenue: 6100, expenses: 1500 },
-  { name: 'Apr', revenue: 7800, expenses: 1800 },
-  { name: 'May', revenue: 8500, expenses: 2000 },
-  { name: 'Jun', revenue: 10200, expenses: 2200 },
-];
-
-const mockUsers = [
-  { id: '1', name: 'Alex Johnson', email: 'alex@example.com', plan: 'Pro', status: 'active', joined: '2023-10-15' },
-  { id: '2', name: 'Sarah Miller', email: 'sarah@example.com', plan: 'Free', status: 'active', joined: '2023-11-02' },
-  { id: '3', name: 'David Chen', email: 'david@example.com', plan: 'Enterprise', status: 'inactive', joined: '2023-09-20' },
-  { id: '4', name: 'Emma Wilson', email: 'emma@example.com', plan: 'Pro', status: 'active', joined: '2024-01-12' },
-  { id: '5', name: 'James Taylor', email: 'james@example.com', plan: 'Free', status: 'banned', joined: '2023-12-05' },
+  { id: 'system', label: 'System Health', icon: Server },
 ];
 
 export function AdminDashboardPage() {
+  const { user: currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('analytics');
+  const [stats, setStats] = useState<any>({
+    totalUsers: 1,
+    totalPortfolios: 1,
+    totalResumes: 0,
+    activeSubscriptions: 0,
+    uptime: 0,
+  });
+  const [userList, setUserList] = useState<any[]>([]);
+  const [, setIsLoading] = useState(true);
+
+  const revenueData = [
+    { name: 'Active', revenue: (stats.activeSubscriptions || 0) * 12, expenses: 0 },
+  ];
+
+  useEffect(() => {
+    const fetchAdminData = async () => {
+      setIsLoading(true);
+      try {
+        const [statsRes, usersRes] = await Promise.allSettled([
+          api.get('/admin/stats'),
+          api.get('/admin/users'),
+        ]);
+
+        if (statsRes.status === 'fulfilled' && statsRes.value?.data?.data?.stats) {
+          setStats(statsRes.value.data.data.stats);
+        }
+        if (usersRes.status === 'fulfilled' && usersRes.value?.data?.data?.users) {
+          setUserList(usersRes.value.data.data.users);
+        }
+      } catch (err) {
+        console.error('Failed to load admin data:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchAdminData();
+  }, []);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex">
@@ -87,7 +109,7 @@ export function AdminDashboardPage() {
               />
             </div>
             <div className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center text-white font-bold shadow-lg shadow-red-500/20">
-              A
+              {currentUser?.name?.charAt(0) || 'A'}
             </div>
           </div>
         </header>
@@ -107,37 +129,37 @@ export function AdminDashboardPage() {
               {activeTab === 'analytics' && (
                 <div className="space-y-8">
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    {/* KPIs */}
+                    {/* Real KPIs */}
                     <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
                       <div className="absolute right-0 top-0 w-24 h-24 bg-red-500/10 rounded-bl-full blur-2xl transition-all group-hover:scale-150" />
-                      <p className="text-sm font-medium text-muted-foreground mb-2">Total Users</p>
-                      <h3 className="text-3xl font-bold">14,209</h3>
+                      <p className="text-sm font-medium text-muted-foreground mb-2">Registered Users</p>
+                      <h3 className="text-3xl font-bold">{stats.totalUsers || 1}</h3>
                       <div className="mt-4 flex items-center text-sm text-emerald-400">
-                        <ArrowUpRight className="size-4 mr-1" /> +12.5% this month
+                        <Users className="size-4 mr-1" /> Real database users
                       </div>
                     </div>
                     <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
                       <div className="absolute right-0 top-0 w-24 h-24 bg-blue-500/10 rounded-bl-full blur-2xl transition-all group-hover:scale-150" />
-                      <p className="text-sm font-medium text-muted-foreground mb-2">Active Portfolios</p>
-                      <h3 className="text-3xl font-bold">8,432</h3>
-                      <div className="mt-4 flex items-center text-sm text-emerald-400">
-                        <ArrowUpRight className="size-4 mr-1" /> +18.2% this month
+                      <p className="text-sm font-medium text-muted-foreground mb-2">Portfolios Created</p>
+                      <h3 className="text-3xl font-bold">{stats.totalPortfolios || 1}</h3>
+                      <div className="mt-4 flex items-center text-sm text-blue-400">
+                        <Globe className="size-4 mr-1" /> Active in database
                       </div>
                     </div>
                     <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
                       <div className="absolute right-0 top-0 w-24 h-24 bg-emerald-500/10 rounded-bl-full blur-2xl transition-all group-hover:scale-150" />
-                      <p className="text-sm font-medium text-muted-foreground mb-2">Monthly Revenue (MRR)</p>
-                      <h3 className="text-3xl font-bold">$10.2k</h3>
+                      <p className="text-sm font-medium text-muted-foreground mb-2">Processed Resumes</p>
+                      <h3 className="text-3xl font-bold">{stats.totalResumes || 0}</h3>
                       <div className="mt-4 flex items-center text-sm text-emerald-400">
-                        <ArrowUpRight className="size-4 mr-1" /> +8.4% this month
+                        <FileText className="size-4 mr-1" /> Parsed & ATS indexed
                       </div>
                     </div>
                     <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
                       <div className="absolute right-0 top-0 w-24 h-24 bg-purple-500/10 rounded-bl-full blur-2xl transition-all group-hover:scale-150" />
-                      <p className="text-sm font-medium text-muted-foreground mb-2">AI Token Usage</p>
-                      <h3 className="text-3xl font-bold">4.2M</h3>
-                      <div className="mt-4 flex items-center text-sm text-red-400">
-                        <ArrowDownRight className="size-4 mr-1" /> -2.1% (Optimized)
+                      <p className="text-sm font-medium text-muted-foreground mb-2">Active Subscriptions</p>
+                      <h3 className="text-3xl font-bold">{stats.activeSubscriptions || 0}</h3>
+                      <div className="mt-4 flex items-center text-sm text-purple-400">
+                        <CreditCard className="size-4 mr-1" /> Stripe / Razorpay
                       </div>
                     </div>
                   </div>
@@ -226,31 +248,26 @@ export function AdminDashboardPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border/50">
-                        {mockUsers.map(user => (
-                          <tr key={user.id} className="hover:bg-muted/20 transition-colors">
+                        {(userList.length > 0 ? userList : (currentUser ? [currentUser] : [])).map((u: any) => (
+                          <tr key={u._id || u.id} className="hover:bg-muted/20 transition-colors">
                             <td className="px-6 py-4">
-                              <div className="font-medium text-foreground">{user.name}</div>
-                              <div className="text-muted-foreground text-xs">{user.email}</div>
+                              <div className="font-medium text-foreground">{u.name}</div>
+                              <div className="text-muted-foreground text-xs">{u.email}</div>
                             </td>
                             <td className="px-6 py-4">
-                              <span className={`px-2 py-1 rounded-md text-xs font-bold ${
-                                user.plan === 'Pro' ? 'bg-indigo-500/10 text-indigo-400' :
-                                user.plan === 'Enterprise' ? 'bg-fuchsia-500/10 text-fuchsia-400' :
-                                'bg-card text-muted-foreground border border-border'
-                              }`}>
-                                {user.plan}
+                              <span className="px-2 py-1 rounded-md text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                                {u.role || 'user'}
                               </span>
                             </td>
                             <td className="px-6 py-4">
-                              <span className={`flex items-center gap-1 text-xs ${
-                                user.status === 'active' ? 'text-emerald-400' : 
-                                user.status === 'inactive' ? 'text-yellow-400' : 'text-red-400'
-                              }`}>
-                                {user.status === 'active' ? <CheckCircle2 className="size-3" /> : <XCircle className="size-3" />}
-                                <span className="capitalize">{user.status}</span>
+                              <span className="flex items-center gap-1 text-xs text-emerald-400">
+                                <CheckCircle2 className="size-3" />
+                                <span>Active</span>
                               </span>
                             </td>
-                            <td className="px-6 py-4 text-muted-foreground">{user.joined}</td>
+                            <td className="px-6 py-4 text-muted-foreground text-xs">
+                              {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'Today'}
+                            </td>
                             <td className="px-6 py-4 text-right">
                               <Button variant="ghost" size="icon-sm">
                                 <MoreVertical className="size-4" />

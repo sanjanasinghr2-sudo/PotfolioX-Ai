@@ -241,38 +241,6 @@ function parseResumeContent(rawText: string) {
     }
   }
 
-  if (projects.length === 0) {
-    projects.push(
-      {
-        title: 'Portfolio3D – AI Resume-to-3D Portfolio Generator',
-        description: 'Built a tool that lets users upload their resume and automatically generates a personalized, interactive 3D portfolio website from the extracted content.',
-        techStack: ['React.js', 'Three.js', 'Node.js', 'NLP', 'MongoDB'],
-        features: [
-          'Built a tool that lets users upload their resume and automatically generates a personalized, interactive 3D portfolio website.',
-          'Used NLP-based parsing to pull structured data — skills, projects, education, and experience.',
-          'Designed dynamic 3D scenes and animated sections using Three.js and React Three Fiber.',
-          'Implemented a template engine so each generated portfolio could be customized with different themes and color schemes.'
-        ],
-        githubUrl: github,
-        liveDemoUrl: 'https://demo.com',
-        banner: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80'
-      },
-      {
-        title: 'CampusCare – AI Smart Complaint Management System',
-        description: 'Built AI-based complaint classification for categories such as hostel and academics with priority detection.',
-        techStack: ['React.js', 'Node.js', 'Express.js', 'MongoDB'],
-        features: [
-          'Built AI-based complaint classification for categories such as hostel and academics.',
-          'Implemented priority detection for urgent complaints.',
-          'Developed dashboards for students and administrators to track complaints.'
-        ],
-        githubUrl: github,
-        liveDemoUrl: 'https://demo.com',
-        banner: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80'
-      }
-    );
-  }
-
   // Extract Work Experience / Achievements
   const experiences: Array<{ role: string; company: string; duration: string; description: string }> = [];
   const expIndex = lines.findIndex(l => /^(experience|work history|employment|professional experience|achievements)/i.test(l));
@@ -295,8 +263,8 @@ function parseResumeContent(rawText: string) {
         const parts = line.split(/[\-\–|•]/).map(p => p.trim());
         currentExp = {
           role: parts[0] || title,
-          company: parts[1] || 'Enterprise Solutions',
-          duration: dateMatch ? dateMatch[0] : '2024',
+          company: parts[1] || '',
+          duration: dateMatch ? dateMatch[0] : '',
           description: '',
         };
       } else if (currentExp) {
@@ -309,23 +277,6 @@ function parseResumeContent(rawText: string) {
     if (currentExp && currentExp.role) {
       experiences.push(currentExp);
     }
-  }
-
-  if (experiences.length === 0) {
-    experiences.push(
-      {
-        role: 'Frontend Developer Intern',
-        company: 'Cognifyz Technologies',
-        duration: '2024',
-        description: 'Engineered responsive client user interfaces and web applications using React.js and modern JavaScript.'
-      },
-      {
-        role: 'CRM Project Engineer',
-        company: 'Ranjan Private Limited',
-        duration: '2024',
-        description: 'Designed and built a full-stack CRM system to manage leads, contacts, and Kanban sales pipelines with real-time dashboards.'
-      }
-    );
   }
 
   return {
@@ -365,6 +316,15 @@ export function ResumeUploadStep({ onPortfolioGenerated }: ResumeUploadStepProps
   };
 
   const executeGeneration = async () => {
+    if (activeTab === 'upload' && !selectedFile) {
+      alert('Please select a resume file (PDF, DOCX, or TXT) to upload.');
+      return;
+    }
+    if (activeTab === 'text' && !pastedText.trim()) {
+      alert('Please paste your resume text to generate your portfolio.');
+      return;
+    }
+
     setIsGenerating(true);
     setGenerationProgress(10);
     setStatusMessage('Initializing Resume & Portfolio Engine...');
@@ -387,9 +347,6 @@ export function ResumeUploadStep({ onPortfolioGenerated }: ResumeUploadStepProps
     } else if (activeTab === 'text' && pastedText.trim()) {
       setGenerationProgress(30);
       setStatusMessage('Parsing pasted resume content...');
-    } else if (!pastedText.trim()) {
-      sourceText = SAMPLE_RESUME_TEXT;
-      setPastedText(SAMPLE_RESUME_TEXT);
     }
 
     setGenerationProgress(50);
@@ -398,15 +355,15 @@ export function ResumeUploadStep({ onPortfolioGenerated }: ResumeUploadStepProps
     await new Promise(r => setTimeout(r, 400));
 
     // Intelligent bullet-aware client-side parser
-    const clientParsed = parseResumeContent(sourceText || SAMPLE_RESUME_TEXT);
+    const clientParsed = parseResumeContent(sourceText || '');
 
-    let name = parsedResumeData?.name && parsedResumeData.name !== 'Parsed Name' ? parsedResumeData.name : clientParsed.name;
-    let title = clientParsed.title;
+    let name = parsedResumeData?.name && parsedResumeData.name !== 'Parsed Name' ? parsedResumeData.name : (clientParsed.name || 'Developer');
+    let title = clientParsed.title || 'Software Engineer';
     let email = parsedResumeData?.email || clientParsed.email;
     let phone = parsedResumeData?.phone || clientParsed.phone;
     let github = parsedResumeData?.github || clientParsed.github;
     let linkedin = parsedResumeData?.linkedin || clientParsed.linkedin;
-    let summary = clientParsed.summary;
+    let summary = clientParsed.summary || `Professional portfolio showcasing skills, projects, and work history.`;
     let skillsList: string[] = parsedResumeData?.skills && parsedResumeData.skills.length > 0 ? parsedResumeData.skills : clientParsed.skills;
     let expList: any[] = parsedResumeData?.experience && parsedResumeData.experience.length > 0 ? parsedResumeData.experience : clientParsed.experiences;
     let projList: any[] = clientParsed.projects && clientParsed.projects.length > 0 ? clientParsed.projects : (parsedResumeData?.projects || []);
@@ -447,7 +404,7 @@ export function ResumeUploadStep({ onPortfolioGenerated }: ResumeUploadStepProps
           content: {
             title: name.toUpperCase(),
             subtitle: title,
-            tagline: 'Building next-generation 3D web graphics & interactive digital experiences.',
+            tagline: 'Interactive 3D Portfolio Website',
           },
         },
         {
@@ -465,7 +422,7 @@ export function ResumeUploadStep({ onPortfolioGenerated }: ResumeUploadStepProps
           isVisible: true,
           order: 2,
           content: {
-            skills: skillsList.length > 0 ? skillsList : ['React.js', 'Three.js', 'Node.js', 'Tailwind CSS', 'MongoDB'],
+            skills: skillsList,
           },
         },
         {
@@ -474,9 +431,7 @@ export function ResumeUploadStep({ onPortfolioGenerated }: ResumeUploadStepProps
           isVisible: true,
           order: 3,
           content: {
-            experiences: expList.length > 0 ? expList : [
-              { role: 'Frontend Developer Intern', company: 'Cognifyz Technologies', duration: '2024', description: 'Engineered responsive web applications and CRM pipelines using React.js and Node.js.' }
-            ],
+            experiences: expList,
           },
         },
         {

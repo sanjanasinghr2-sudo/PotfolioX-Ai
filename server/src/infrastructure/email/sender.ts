@@ -7,7 +7,14 @@ let transporter: nodemailer.Transporter;
 const createTransporter = async (): Promise<nodemailer.Transporter> => {
   if (transporter) return transporter;
 
-  if (isDevelopment && (!env.SMTP_USER || !env.SMTP_PASS)) {
+  const isMockEmail =
+    !env.SMTP_USER ||
+    !env.SMTP_PASS ||
+    env.SMTP_USER === 'mock' ||
+    env.SMTP_USER.includes('your-email') ||
+    env.SMTP_PASS.includes('your-app-password');
+
+  if (isDevelopment && isMockEmail) {
     // Use Ethereal for dev testing when no SMTP creds configured
     const testAccount = await nodemailer.createTestAccount();
     transporter = nodemailer.createTransport({

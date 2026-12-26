@@ -116,22 +116,22 @@ function extractCleanSkillsFromText(text: string, lines: string[]): string[] {
     }
   }
 
-  return found.length > 0 ? found : ['React.js', 'Three.js', 'Node.js', 'TypeScript', 'MongoDB', 'Tailwind CSS', 'Java', 'JavaScript', 'Git', 'REST APIs'];
+  return found;
 }
 
 // Sanitize & validate extracted data
 const sanitizeParsedData = (data: any, rawText: string): IParsedResumeData => {
   const fallbackNLP = parseResumeWithNLP(rawText);
   const rawSkills = Array.isArray(data.skills) && data.skills.length > 0 ? data.skills : fallbackNLP.skills;
-  const cleanSkills = rawSkills.filter((s: string) => typeof s === 'string' && KNOWN_SKILLS.some(k => k.toLowerCase() === s.toLowerCase() || s.length >= 3));
+  const cleanSkills = rawSkills.filter((s: string) => typeof s === 'string' && (KNOWN_SKILLS.some(k => k.toLowerCase() === s.toLowerCase()) || s.length >= 2));
 
   return {
-    name: data.name && data.name !== 'Parsed Name' && !data.name.includes('%') ? data.name : fallbackNLP.name,
-    email: data.email || fallbackNLP.email,
-    phone: data.phone || fallbackNLP.phone,
-    github: data.github || fallbackNLP.github,
-    linkedin: data.linkedin || fallbackNLP.linkedin,
-    skills: cleanSkills.length > 0 ? cleanSkills : fallbackNLP.skills,
+    name: data.name && data.name !== 'Parsed Name' && !data.name.includes('%') ? data.name : (fallbackNLP.name !== 'Candidate Name' ? fallbackNLP.name : ''),
+    email: data.email || fallbackNLP.email || '',
+    phone: data.phone || fallbackNLP.phone || '',
+    github: data.github || fallbackNLP.github || '',
+    linkedin: data.linkedin || fallbackNLP.linkedin || '',
+    skills: cleanSkills,
     languages: Array.isArray(data.languages) ? data.languages : [],
     certifications: Array.isArray(data.certifications) ? data.certifications : [],
     achievements: Array.isArray(data.achievements) ? data.achievements : [],
@@ -167,7 +167,7 @@ const parseResumeWithNLP = (rawText: string): IParsedResumeData => {
   const linkedin = linkedinMatch ? (linkedinMatch[0].startsWith('http') ? linkedinMatch[0] : `https://${linkedinMatch[0]}`) : '';
 
   // Extract Candidate Name (First non-contact, non-header line at top)
-  let name = 'Candidate Name';
+  let name = '';
   const headerKeywords = ['summary', 'profile', 'objective', 'skills', 'experience', 'projects', 'education', 'contact', 'curriculum', 'resume', 'cv', 'achievements', 'technical skills', 'professional summary'];
   
   for (let i = 0; i < Math.min(lines.length, 10); i++) {
@@ -205,8 +205,8 @@ const parseResumeWithNLP = (rawText: string): IParsedResumeData => {
         }
         const titleOnly = line.replace(/\([^)]+\)/g, '').trim();
         currentProj = {
-          title: titleOnly || 'Featured Project',
-          link: github || 'https://github.com',
+          title: titleOnly || 'Project',
+          link: github || '',
           description: line,
         };
       } else if (currentProj) {
@@ -216,14 +216,6 @@ const parseResumeWithNLP = (rawText: string): IParsedResumeData => {
     if (currentProj && currentProj.title) {
       projects.push(currentProj);
     }
-  }
-
-  if (projects.length === 0) {
-    projects.push({
-      title: 'Portfolio3D – AI Resume-to-3D Portfolio Generator',
-      link: github || 'https://github.com',
-      description: 'Built a tool that lets users upload their resume and automatically generates a personalized, interactive 3D portfolio website from the extracted content using Three.js and React Three Fiber.'
-    });
   }
 
   // Extract Work Experience / Achievements
@@ -247,9 +239,9 @@ const parseResumeWithNLP = (rawText: string): IParsedResumeData => {
         }
         const parts = line.split(/[\-\–|•]/).map(p => p.trim());
         currentExp = {
-          role: parts[0] || 'Software Engineer',
-          company: parts[1] || 'Enterprise Solutions',
-          duration: dateMatch ? dateMatch[0] : 'Recent',
+          role: parts[0] || 'Experience',
+          company: parts[1] || '',
+          duration: dateMatch ? dateMatch[0] : '',
           description: '',
         };
       } else if (currentExp) {
@@ -261,36 +253,20 @@ const parseResumeWithNLP = (rawText: string): IParsedResumeData => {
     }
   }
 
-  if (experience.length === 0) {
-    experience.push({
-      role: 'Frontend Developer Intern',
-      company: 'Cognifyz Technologies',
-      duration: '2024',
-      description: 'Engineered responsive web applications and CRM pipelines using React.js and Node.js.'
-    });
-  }
-
   // Extract Education
   const education: Array<{ degree: string; institution: string; year: string; details: string }> = [];
   const eduIndex = lines.findIndex(l => /^(education|academic background|qualifications)/i.test(l));
 
   if (eduIndex !== -1 && lines[eduIndex + 1]) {
     const instLine = lines[eduIndex + 1];
-    const degreeLine = lines[eduIndex + 2] || 'B.Tech in Computer Science Engineering';
+    const degreeLine = lines[eduIndex + 2] || '';
     const dateMatch = instLine.match(/(?:\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b\s*\d{4}|\d{4})\s*–\s*(?:\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b\s*\d{4}|\d{4}|Pursuing|Present)/i);
 
     education.push({
       degree: degreeLine,
       institution: instLine.replace(/(?:\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b\s*\d{4}|\d{4})\s*–.*/i, '').trim(),
-      year: dateMatch ? dateMatch[0] : '2023 - 2027',
-      details: 'Computer Science Engineering'
-    });
-  } else {
-    education.push({
-      degree: 'B.Tech in Computer Science Engineering',
-      institution: 'Panipat Institute of Engineering and Technology, Haryana',
-      year: '2023 - 2027',
-      details: 'Pursuing'
+      year: dateMatch ? dateMatch[0] : '',
+      details: ''
     });
   }
 
@@ -301,7 +277,7 @@ const parseResumeWithNLP = (rawText: string): IParsedResumeData => {
     github,
     linkedin,
     skills,
-    languages: ['English'],
+    languages: [],
     certifications: [],
     achievements: [],
     education,
